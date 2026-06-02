@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - ООО Книги</title>
+    <link rel="icon" href="~/favicon.ico" type="image/x-icon" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Comic Sans MS', cursive; background: #FFFFFF; }
+        .header {
+            background: #ABCFCE;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header img { height: 50px; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .header-right { display: flex; align-items: center; gap: 15px; }
+        .btn {
+            padding: 8px 16px;
+            background: #546F94;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-family: 'Comic Sans MS', cursive;
+            font-size: 14px;
+            text-decoration: none;
+        }
+        .btn:hover { opacity: 0.8; }
+        .container { padding: 20px; }
+    </style>
+    @RenderSection("Styles", required: false)
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <img src="/images/icon.png" alt="Логотип" />
+            <strong>ООО Книги</strong>
+        </div>
+        <div class="header-right">
+            @if (ViewBag.UserRole != null)
+            {
+                var r = (string)ViewBag.UserRole;
+                <a class="btn" asp-controller="Products" asp-action="Index">Товары</a>
+                @if (r == "Менеджер" || r == "Администратор")
+                {
+                    <a class="btn" asp-controller="Orders" asp-action="Index">Заказы</a>
+                }
+            }
+            @if (ViewBag.UserName != null)
+            {
+                <span>@ViewBag.UserName</span>
+            }
+            @if (ViewBag.UserRole != null && (string)ViewBag.UserRole != "Гость")
+            {
+                <a class="btn" asp-controller="Account" asp-action="Logout">Выход</a>
+            }
+            else if (ViewBag.UserRole != null && (string)ViewBag.UserRole == "Гость")
+            {
+                <a class="btn" asp-controller="Account" asp-action="Login">Войти</a>
+            }
+        </div>
+    </div>
+    <div class="container">
+        @RenderBody()
+    </div>
+</body>
+</html>

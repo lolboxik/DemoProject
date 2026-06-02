@@ -1,0 +1,131 @@
+@model List<Product>
+@{
+    ViewData["Title"] = "Товары";
+    var role = (string?)ViewBag.UserRole ?? "Гость";
+}
+
+@section Styles {
+<style>
+    .filters { margin-bottom: 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .filters input, .filters select {
+        padding: 8px; font-family: 'Comic Sans MS', cursive; font-size: 13px; border: 1px solid #ccc;
+    }
+    .product-card {
+        display: flex; border: 1px solid #ccc; margin-bottom: 10px; padding: 10px; align-items: center;
+        cursor: default;
+    }
+    .product-card.clickable { cursor: pointer; }
+    .product-card.clickable:hover { border-color: #546F94; }
+    .product-card img { width: 120px; height: 100px; object-fit: cover; margin-right: 15px; flex-shrink: 0; }
+    .product-info { flex: 1; font-size: 14px; }
+    .product-discount { width: 100px; text-align: center; font-weight: bold; font-size: 18px; flex-shrink: 0; }
+    .price-old { text-decoration: line-through; color: red; }
+    .price-new { color: black; font-weight: bold; }
+    .out-of-stock { background-color: gray !important; color: white; }
+    .high-discount { background-color: #23E1EF !important; }
+    .msg-error { background: #ffcccc; color: red; padding: 10px; margin-bottom: 15px; border: 1px solid red; }
+    .msg-success { background: #ccffcc; color: green; padding: 10px; margin-bottom: 15px; border: 1px solid green; }
+    .btn-danger { background: #c0392b; color: white; padding: 6px 12px; border: none; cursor: pointer;
+        font-family: 'Comic Sans MS', cursive; font-size: 13px; }
+    .btn-danger:hover { opacity: 0.8; }
+    .actions { display: flex; gap: 5px; align-items: center; flex-shrink: 0; margin-left: 10px; }
+</style>
+}
+
+<h2>Товары</h2>
+
+@if (TempData["Error"] != null)
+{
+    <div class="msg-error">@TempData["Error"]</div>
+}
+@if (TempData["Success"] != null)
+{
+    <div class="msg-success">@TempData["Success"]</div>
+}
+
+@if (role == "Менеджер" || role == "Администратор")
+{
+    <form method="get" class="filters">
+        <input type="text" name="search" placeholder="Поиск..."
+               value="@ViewBag.Search" />
+        <button type="submit" class="btn" style="padding:8px 12px;">Найти</button>
+
+        @{
+            var df = (string?)ViewBag.DiscountFilter;
+            var st = (string?)ViewBag.Sort;
+        }
+        <select name="discountFilter" onchange="this.form.submit()">
+            @Html.Raw($"<option value=\"all\" {(df == null || df == "all" ? "selected" : "")}>Все диапазоны</option>")
+            @Html.Raw($"<option value=\"0-12\" {(df == "0-12" ? "selected" : "")}>0 - 12,99%</option>")
+            @Html.Raw($"<option value=\"13-16\" {(df == "13-16" ? "selected" : "")}>13 - 16,99%</option>")
+            @Html.Raw($"<option value=\"17+\" {(df == "17+" ? "selected" : "")}>17% и более</option>")
+        </select>
+
+        <select name="sort" onchange="this.form.submit()">
+            @Html.Raw($"<option value=\"\" {(string.IsNullOrEmpty(st) ? "selected" : "")}>Без сортировки</option>")
+            @Html.Raw($"<option value=\"price_asc\" {(st == "price_asc" ? "selected" : "")}>Цена по возрастанию</option>")
+            @Html.Raw($"<option value=\"price_desc\" {(st == "price_desc" ? "selected" : "")}>Цена по убыванию</option>")
+            @Html.Raw($"<option value=\"qty_asc\" {(st == "qty_asc" ? "selected" : "")}>Кол-во по возрастанию</option>")
+            @Html.Raw($"<option value=\"qty_desc\" {(st == "qty_desc" ? "selected" : "")}>Кол-во по убыванию</option>")
+        </select>
+
+        @if (role == "Администратор")
+        {
+            <a class="btn" asp-controller="Products" asp-action="Create">Добавить товар</a>
+        }
+    </form>
+}
+
+@foreach (var p in Model)
+{
+    var bgClass = "";
+    if (p.QuantityInStock == 0)
+        bgClass = "out-of-stock";
+    else if (p.Discount > 25)
+        bgClass = "high-discount";
+
+    var isAdmin = role == "Администратор";
+
+    <div class="product-card @bgClass">
+        @if (!string.IsNullOrEmpty(p.Photo))
+        {
+            <img src="/images/@p.Photo" alt="@p.Name" />
+        }
+        else
+        {
+            <img src="/images/picture.png" alt="Нет фото" />
+        }
+        <div class="product-info">
+            <strong>@p.Category | @p.Name</strong><br />
+            Описание товара: @p.Description<br />
+            Производитель: @p.Manufacturer<br />
+            Поставщик: @p.Supplier<br />
+            Цена:
+            @if (p.Discount > 0)
+            {
+                <span class="price-old">@p.Price.ToString("N2") руб.</span>
+                <span class="price-new">@((p.Price * (1 - p.Discount / 100m)).ToString("N2")) руб.</span>
+            }
+            else
+            {
+                <span>@p.Price.ToString("N2") руб.</span>
+            }
+            <br />
+            Единица измерения: @p.Unit<br />
+            Количество на складе: @p.QuantityInStock
+        </div>
+        <div class="product-discount">
+            @(p.Discount)%
+        </div>
+        @if (isAdmin)
+        {
+            <div class="actions">
+                <a class="btn" href="/Products/Edit/@p.Id">Редактировать</a>
+                <form method="post" asp-controller="Products" asp-action="Delete" asp-route-id="@p.Id"
+                      onsubmit="return confirm('Вы уверены, что хотите удалить этот товар?');">
+                    <button type="submit" class="btn-danger">Удалить</button>
+                </form>
+            </div>
+        }
+    </div>
+}

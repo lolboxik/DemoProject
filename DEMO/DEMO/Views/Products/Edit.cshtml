@@ -1,0 +1,107 @@
+@model Product
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Добавление товара" : "Редактирование товара";
+}
+
+@section Styles {
+<style>
+    .edit-form { max-width: 700px; }
+    .edit-form label { display: block; margin-top: 12px; font-weight: bold; }
+    .edit-form input, .edit-form select, .edit-form textarea {
+        width: 100%; padding: 8px; font-family: 'Comic Sans MS', cursive;
+        font-size: 14px; border: 1px solid #ccc; margin-top: 4px;
+    }
+    .edit-form textarea { height: 80px; resize: vertical; }
+    .edit-form img { width: 150px; height: 100px; object-fit: cover; margin-top: 8px; }
+    .form-buttons { margin-top: 20px; display: flex; gap: 10px; }
+    .validation-errors { background: #ffcccc; color: red; padding: 10px; margin-bottom: 15px; border: 1px solid red; }
+</style>
+}
+
+<h2>@ViewData["Title"]</h2>
+
+<a class="btn" asp-controller="Products" asp-action="Index" style="margin-bottom: 15px; display: inline-block;">← Назад к товарам</a>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="validation-errors">
+        @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+        {
+            <div>@error.ErrorMessage</div>
+        }
+    </div>
+}
+
+<form method="post" asp-controller="Products" asp-action="Save" enctype="multipart/form-data" class="edit-form">
+    <input type="hidden" name="Id" value="@Model.Id" />
+
+    @if (!isNew)
+    {
+        <label>ID (только чтение)</label>
+        <input type="text" value="@Model.Id" readonly />
+    }
+
+    <label>Артикул</label>
+    <input type="text" name="Article" value="@Model.Article" required />
+
+    <label>Наименование товара</label>
+    <input type="text" name="Name" value="@Model.Name" required />
+
+    <label>Категория товара</label>
+    <select name="Category">
+        @if (ViewBag.Categories != null)
+        {
+            @foreach (var c in (List<string>)ViewBag.Categories)
+            {
+                @Html.Raw($"<option value=\"{c}\" {(Model.Category == c ? "selected" : "")}>{c}</option>")
+            }
+        }
+    </select>
+
+    <label>Описание товара</label>
+    <textarea name="Description">@Model.Description</textarea>
+
+    <label>Производитель</label>
+    <input type="text" name="Manufacturer" value="@Model.Manufacturer" />
+
+    <label>Поставщик</label>
+    <select name="Supplier">
+        @if (ViewBag.Suppliers != null)
+        {
+            @foreach (var s in (List<string>)ViewBag.Suppliers)
+            {
+                @Html.Raw($"<option value=\"{s}\" {(Model.Supplier == s ? "selected" : "")}>{s}</option>")
+            }
+        }
+    </select>
+
+    <label>Цена (руб.)</label>
+    <input type="number" name="Price" value="@Model.Price" step="0.01" min="0" required />
+
+    <label>Единица измерения</label>
+    <input type="text" name="Unit" value="@Model.Unit" />
+
+    <label>Количество на складе</label>
+    <input type="number" name="QuantityInStock" value="@Model.QuantityInStock" min="0" required />
+
+    <label>Действующая скидка (%)</label>
+    <input type="number" name="Discount" value="@Model.Discount" min="0" max="100" />
+
+    <label>Фото товара</label>
+    @if (!string.IsNullOrEmpty(Model.Photo))
+    {
+        <img src="/images/@Model.Photo" alt="Текущее фото" />
+        <input type="hidden" name="Photo" value="@Model.Photo" />
+    }
+    else
+    {
+        <img src="/images/picture.png" alt="Нет фото" />
+    }
+    <input type="file" name="imageFile" accept="image/*" style="margin-top:8px;" />
+
+    <div class="form-buttons">
+        <button type="submit" class="btn">@(isNew ? "Добавить" : "Сохранить")</button>
+        <a class="btn" asp-controller="Products" asp-action="Index" style="background:#999;">Отмена</a>
+    </div>
+</form>

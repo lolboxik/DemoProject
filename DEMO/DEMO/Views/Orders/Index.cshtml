@@ -1,0 +1,73 @@
+@model List<Order>
+@{
+    ViewData["Title"] = "Заказы";
+    var role = (string?)ViewBag.UserRole ?? "Гость";
+}
+
+@section Styles {
+<style>
+    .order-card {
+        display: flex; border: 1px solid #ccc; margin-bottom: 10px; padding: 10px; align-items: center;
+        cursor: default;
+    }
+    .order-card.clickable { cursor: pointer; }
+    .order-card.clickable:hover { border-color: #546F94; }
+    .order-info { flex: 1; font-size: 14px; }
+    .order-date { width: 150px; text-align: center; font-weight: bold; flex-shrink: 0; }
+    .msg-error { background: #ffcccc; color: red; padding: 10px; margin-bottom: 15px; border: 1px solid red; }
+    .msg-success { background: #ccffcc; color: green; padding: 10px; margin-bottom: 15px; border: 1px solid green; }
+    .btn-danger { background: #c0392b; color: white; padding: 6px 12px; border: none; cursor: pointer;
+        font-family: 'Comic Sans MS', cursive; font-size: 13px; }
+    .btn-danger:hover { opacity: 0.8; }
+    .actions { display: flex; gap: 5px; align-items: center; flex-shrink: 0; margin-left: 10px; }
+    .top-bar { margin-bottom: 15px; }
+</style>
+}
+
+<h2>Заказы</h2>
+
+@if (TempData["Error"] != null)
+{
+    <div class="msg-error">@TempData["Error"]</div>
+}
+@if (TempData["Success"] != null)
+{
+    <div class="msg-success">@TempData["Success"]</div>
+}
+
+<div class="top-bar">
+    <a class="btn" asp-controller="Products" asp-action="Index">← Назад к товарам</a>
+    @if (role == "Администратор")
+    {
+        <a class="btn" asp-controller="Orders" asp-action="Create">Добавить заказ</a>
+    }
+</div>
+
+@foreach (var o in Model)
+{
+    var isAdmin = role == "Администратор";
+    var address = o.PickupPoint != null ? o.PickupPoint.Address : "—";
+
+    <div class="order-card">
+        <div class="order-info">
+            <strong>Артикул заказа: @o.ArticleOrder</strong><br />
+            Статус заказа: @o.Status<br />
+            Адрес пункта выдачи: @address<br />
+            Дата заказа: @(o.OrderDate?.ToString("dd.MM.yyyy") ?? "—")
+        </div>
+        <div class="order-date">
+            Дата доставки:<br />
+            @(o.DeliveryDate?.ToString("dd.MM.yyyy") ?? "—")
+        </div>
+        @if (isAdmin)
+        {
+            <div class="actions">
+                <a class="btn" href="/Orders/Edit/@o.Id">Редактировать</a>
+                <form method="post" asp-controller="Orders" asp-action="Delete" asp-route-id="@o.Id"
+                      onsubmit="return confirm('Вы уверены, что хотите удалить этот заказ?');">
+                    <button type="submit" class="btn-danger">Удалить</button>
+                </form>
+            </div>
+        }
+    </div>
+}

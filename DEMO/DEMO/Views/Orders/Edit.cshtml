@@ -1,0 +1,67 @@
+@model Order
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Добавление заказа" : "Редактирование заказа";
+}
+
+@section Styles {
+<style>
+    .edit-form { max-width: 600px; }
+    .edit-form label { display: block; margin-top: 12px; font-weight: bold; }
+    .edit-form input, .edit-form select {
+        width: 100%; padding: 8px; font-family: 'Comic Sans MS', cursive;
+        font-size: 14px; border: 1px solid #ccc; margin-top: 4px;
+    }
+    .form-buttons { margin-top: 20px; display: flex; gap: 10px; }
+</style>
+}
+
+<h2>@ViewData["Title"]</h2>
+
+<a class="btn" asp-controller="Orders" asp-action="Index" style="margin-bottom: 15px; display: inline-block;">← Назад к заказам</a>
+
+<form method="post" asp-controller="Orders" asp-action="Save" class="edit-form">
+    <input type="hidden" name="Id" value="@Model.Id" />
+
+    <label>Артикул заказа</label>
+    <input type="text" name="ArticleOrder" value="@Model.ArticleOrder" required />
+
+    <label>Статус заказа</label>
+    <select name="Status">
+        @if (ViewBag.Statuses != null)
+        {
+            @foreach (var s in (List<string>)ViewBag.Statuses)
+            {
+                @Html.Raw($"<option value=\"{s}\" {(Model.Status?.Trim() == s ? "selected" : "")}>{s}</option>")
+            }
+        }
+    </select>
+
+    <label>Адрес пункта выдачи</label>
+    <select name="PickupPointId">
+        @if (ViewBag.PickupPoints != null)
+        {
+            @foreach (var pp in (List<PickupPoint>)ViewBag.PickupPoints)
+            {
+                @Html.Raw($"<option value=\"{pp.Id}\" {(Model.PickupPointId == pp.Id ? "selected" : "")}>{pp.Address}</option>")
+            }
+        }
+    </select>
+
+    <label>ФИО клиента</label>
+    <input type="text" name="ClientFullName" value="@Model.ClientFullName" />
+
+    <label>Код получения</label>
+    <input type="number" name="ReceiveCode" value="@Model.ReceiveCode" />
+
+    <label>Дата заказа</label>
+    <input type="date" name="OrderDate" value="@(Model.OrderDate?.ToString("yyyy-MM-dd"))" />
+
+    <label>Дата доставки</label>
+    <input type="date" name="DeliveryDate" value="@(Model.DeliveryDate?.ToString("yyyy-MM-dd"))" />
+
+    <div class="form-buttons">
+        <button type="submit" class="btn">@(isNew ? "Добавить" : "Сохранить")</button>
+        <a class="btn" asp-controller="Orders" asp-action="Index" style="background:#999;">Отмена</a>
+    </div>
+</form>
